@@ -3,186 +3,666 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CV Atelier — AI Resume Studio for Android</title>
-  <meta name="description" content="Crafted for every opportunity. Native Android CV Vault, AI Tailor Studio, Job Advert Image Scanner, Certificate Merger, Gmail &amp; WhatsApp Channels, and Application Tracker — built by Praise Masunga." />
+  <title>CV Atelier — Web App &amp; Android Studio</title>
+  <meta name="description" content="CV Atelier works both on Android and right here on the web: manage your CV Vault, attach certificates, tailor CVs with ATS scoring, scan job adverts, manage WhatsApp Channels, send Gmail applications, export PDFs, and track every stage offline." />
+  <meta name="theme-color" content="#254a85" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="assets/images/app-icon.jpg" />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
   <div class="ambient-orb orb-1" aria-hidden="true"></div>
   <div class="ambient-orb orb-2" aria-hidden="true"></div>
 
-  <header class="topbar">
-    <a class="brand" href="#top" aria-label="CV Atelier Home">
-      <span class="brand-badge" aria-hidden="true">CV</span>
-      <span class="brand-name">CV Atelier</span>
-    </a>
-    <nav class="nav-links" aria-label="Primary navigation">
-      <a href="#features">Features</a>
-      <a href="#install">Install APK</a>
-      <a href="#automation">Releases</a>
-      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
-        <span id="themeIcon" aria-hidden="true">☾</span>
-      </button>
-    </nav>
-  </header>
-
-  <main id="top" class="container">
-    <!-- Hero -->
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          <span id="releaseBadge">Android App • Latest Release</span>
+  <div class="app-shell">
+    <!-- Adaptive Desktop Navigation Rail -->
+    <aside class="nav-rail" aria-label="Primary app navigation">
+      <div class="rail-brand">
+        <img src="assets/images/app-icon.jpg" alt="CV Atelier logo" width="44" height="44" />
+        <div>
+          <strong class="brand-title">CV Atelier</strong>
+          <span class="brand-tag" id="versionTag">Web + Android</span>
         </div>
-        <h1>Every application deserves a tailored CV.</h1>
-        <p class="lead">
-          Upload your master PDF once, preserve every certificate page automatically, scan job
-          adverts from screenshots or WhatsApp, and send polished applications through Gmail or
-          WhatsApp — all inside a tactile Neumorphic Android app.
-        </p>
-        <div class="cta-row">
-          <a id="downloadBtn" class="btn btn-primary" href="https://github.com" target="_blank" rel="noopener noreferrer">
-            <span>↓</span>
-            <span id="downloadLabel">Download Latest APK</span>
-          </a>
-          <a id="releasesBtn" class="btn btn-secondary" href="https://github.com" target="_blank" rel="noopener noreferrer">
-            Release Notes &amp; Changelog
-          </a>
-        </div>
-        <p class="meta-note" id="releaseMeta">
-          Built with Kotlin, Jetpack Compose, Material 3, Firebase AI Logic &amp; Cloud Firestore.
-        </p>
       </div>
 
-      <div class="hero-visual" aria-hidden="true">
-        <div class="stack-card card-back-left">
-          <span class="mini-tag tag-success">CERT</span>
-          <div class="mini-line w-85"></div>
-          <div class="mini-line w-65"></div>
-          <div class="mini-line w-75"></div>
-          <div class="mini-seal">✓</div>
+      <nav class="rail-menu" role="tablist" aria-label="CV Atelier sections">
+        <button type="button" class="nav-item active" role="tab" aria-selected="true" data-view="vault">
+          <span class="nav-icon" aria-hidden="true">🗂</span>
+          <span>My CVs</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" aria-selected="false" data-view="tailor">
+          <span class="nav-icon" aria-hidden="true">✦</span>
+          <span>Tailor</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" aria-selected="false" data-view="variants">
+          <span class="nav-icon" aria-hidden="true">⧉</span>
+          <span>Variants</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" aria-selected="false" data-view="tracker">
+          <span class="nav-icon" aria-hidden="true">◎</span>
+          <span>Tracker</span>
+        </button>
+        <div class="rail-divider" aria-hidden="true"></div>
+        <button type="button" class="nav-item secondary-item" data-view="whatsapp">
+          <span class="nav-icon" aria-hidden="true">💬</span>
+          <span>WhatsApp</span>
+        </button>
+        <button type="button" class="nav-item secondary-item" id="openBackupBtn">
+          <span class="nav-icon" aria-hidden="true">⇅</span>
+          <span>Backup</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" id="themeToggle" class="theme-btn" aria-label="Toggle light or dark theme">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+          <span id="themeLabel">Dark Mode</span>
+        </button>
+        <a id="apkDownloadRail" class="apk-btn" href="https://github.com" target="_blank" rel="noopener noreferrer">
+          <span aria-hidden="true">↓</span>
+          <span id="apkLabelRail">Android APK</span>
+        </a>
+        <div class="rail-credit">
+          Built by <strong>Praise Masunga</strong><br />
+          <a href="mailto:praisemasunga8@gmail.com">praisemasunga8@gmail.com</a>
         </div>
-        <div class="stack-card card-back-right">
-          <div class="mini-row">
-            <span class="mini-tag tag-primary">ATS</span>
-            <span class="mini-score">96%</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Mobile Compact Header -->
+      <header class="mobile-header">
+        <div class="mobile-brand">
+          <img src="assets/images/app-icon.jpg" alt="CV Atelier logo" width="34" height="34" />
+          <div>
+            <strong>CV Atelier</strong>
+            <span id="mobileSubtitle">Offline Web App</span>
           </div>
-          <div class="mini-bar"><span class="mini-bar-fill"></span></div>
-          <div class="mini-line w-80"></div>
-          <div class="mini-line w-60"></div>
         </div>
-        <div class="stack-card card-front">
-          <div class="crest">CV</div>
-          <div class="crest-title">CV Atelier</div>
-          <div class="crest-sub">by Praise Masunga</div>
+        <div class="mobile-actions">
+          <button type="button" class="icon-btn" id="openWhatsappMobile" aria-label="WhatsApp Channels" title="WhatsApp Channels">💬</button>
+          <button type="button" class="icon-btn" id="openBackupMobile" aria-label="Backup &amp; Restore" title="Backup &amp; Restore">⇅</button>
+          <button type="button" class="icon-btn" id="themeToggleMobile" aria-label="Toggle theme" title="Toggle theme">
+            <span id="themeIconMobile">☾</span>
+          </button>
         </div>
-      </div>
-    </section>
+      </header>
 
-    <!-- Features -->
-    <section id="features" class="section">
-      <div class="section-head">
-        <span class="section-kicker">Core Capabilities</span>
-        <h2>Built for real job applications</h2>
-      </div>
-      <div class="grid">
-        <article class="card">
-          <div class="card-icon primary">📄</div>
-          <h3>CV Vault &amp; PDF Studio</h3>
-          <p>Import PDFs via file picker or Share Sheet, inspect pages offline with native rendering, edit details, relink files, print, or export.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon accent">📷</div>
-          <h3>Scan Job Advert Images</h3>
-          <p>Pick or share a screenshot or poster of any job advert. Gemini Vision extracts the title, company, requirements, deadlines, and recruiter email.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon success">🎓</div>
-          <h3>Keep Every Certificate</h3>
-          <p>Never lose diplomas, licenses, languages, awards, or referees. Source certificate pages and extra PDFs or photos merge straight into exports.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon primary">🚀</div>
-          <h3>AI Application Agent</h3>
-          <p>Run a 4-step workflow that tailors your CV, attaches certificates, drafts Gmail &amp; WhatsApp messages, and prepares interview questions for your approval.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon success">💬</div>
-          <h3>WhatsApp Channels Hub</h3>
-          <p>Save job channel links offline, paste or share raw job posts with smart cleanup, and send tailored PDF packets right back to recruiters.</p>
-        </article>
-        <article class="card">
-          <div class="card-icon accent">📬</div>
-          <h3>Gmail Apply &amp; Tracker</h3>
-          <p>Auto-detect HR emails, rewrite cover emails with AI, open Gmail with your PDF attached, and track stages and follow-up reminders in one pipeline.</p>
-        </article>
-      </div>
-    </section>
+      <main class="main-content">
+        <!-- Global Web + Android Sync Notice Strip -->
+        <div class="mode-banner">
+          <div class="mode-info">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span><strong>Runs right in your browser (offline-ready)</strong> — saved locally on this device. Install the Android APK for Google Sign-In, Cloud Firestore sync &amp; Gemini Vision.</span>
+          </div>
+          <a id="apkDownloadTop" class="chip-btn primary" href="https://github.com" target="_blank" rel="noopener noreferrer">
+            ↓ <span id="apkLabelTop">Get Android APK</span>
+          </a>
+        </div>
 
-    <!-- Install APK -->
-    <section id="install" class="section">
-      <div class="section-head">
-        <span class="section-kicker">Quick Setup</span>
-        <h2>Install the Android APK in 3 steps</h2>
-      </div>
-      <div class="steps-grid">
-        <div class="step-card">
-          <span class="step-num">1</span>
-          <h3>Download APK</h3>
-          <p>Tap <strong>Download Latest APK</strong> above (or open the Releases page) to grab the newest verified build for Android 7.0+.</p>
-        </div>
-        <div class="step-card">
-          <span class="step-num">2</span>
-          <h3>Allow Install</h3>
-          <p>Open the downloaded <code>.apk</code> file. If Android asks, enable <em>Install unknown apps</em> for your browser or file manager.</p>
-        </div>
-        <div class="step-card">
-          <span class="step-num">3</span>
-          <h3>Sign In &amp; Tailor</h3>
-          <p>Launch CV Atelier, sign in with Google, upload your master CV PDF, and start tailoring or scanning job adverts right away.</p>
-        </div>
-      </div>
-    </section>
+        <!-- VIEW 1: MY CV VAULT -->
+        <section class="app-view active" id="view-vault" aria-label="My CV Vault">
+          <div class="page-head">
+            <div>
+              <span class="kicker">Vault</span>
+              <h1>My CV Vault</h1>
+              <p class="subtitle">Store your master CVs and certificates once, then reuse them for every application.</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn btn-secondary" id="loadSampleBtn">Load Sample CV</button>
+              <button type="button" class="btn btn-primary" id="addCvBtn">+ Add Master CV</button>
+            </div>
+          </div>
 
-    <!-- Automation & Standards -->
-    <section id="automation" class="section">
-      <div class="card wide-card">
-        <div class="wide-copy">
-          <span class="section-kicker">Automated Delivery</span>
-          <h2>CI/CD, Tags, Changelogs &amp; Verified APKs</h2>
-          <p>
-            Every push to <code>main</code> runs automated unit tests, generates semantic tags and categorized
-            release notes in <code>CHANGELOG.md</code>, builds an installable Android APK with SHA-256
-            checksums, and deploys updates straight to GitHub Releases and this GitHub Pages site.
-          </p>
-        </div>
-        <div class="pill-list">
-          <span class="pill">GitHub Actions CI</span>
-          <span class="pill">Auto SemVer Tags</span>
-          <span class="pill">Keep a Changelog</span>
-          <span class="pill">SHA-256 Checksums</span>
-          <span class="pill">Dependabot</span>
-          <span class="pill">MIT Licensed</span>
-        </div>
-      </div>
-    </section>
-  </main>
+          <div class="hero-card">
+            <img src="assets/images/hero-banner.jpg" alt="CV Atelier resume sheets and certificate seal" />
+            <div class="hero-card-copy">
+              <strong>Upload a PDF or paste your CV text</strong>
+              <span>Every attached certificate, license, award, language, and referee stays linked when you tailor variants and export PDFs.</span>
+            </div>
+          </div>
 
-  <footer class="footer">
-    <div class="footer-inner">
-      <div>
-        <strong>CV Atelier</strong> — Built by <strong>Praise Masunga</strong>
-        <br />
-        <a href="mailto:praisemasunga8@gmail.com">praisemasunga8@gmail.com</a>
+          <div class="toolbar">
+            <div class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="vaultSearch" type="search" placeholder="Search saved CVs, skills, or summary…" aria-label="Search saved CVs" />
+            </div>
+            <span class="count-pill" id="vaultCountPill">0 CVs</span>
+          </div>
+
+          <div id="vaultList" class="card-grid"></div>
+        </section>
+
+        <!-- VIEW 2: TAILOR STUDIO -->
+        <section class="app-view" id="view-tailor" aria-label="Tailor Your CV">
+          <div class="page-head">
+            <div>
+              <span class="kicker">Tailor Studio</span>
+              <h1>Tailor Your CV</h1>
+              <p class="subtitle">Paste a job description or load a screenshot to extract HR email, WhatsApp link, role details, and generate an ATS-matched variant.</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn btn-secondary" data-view="whatsapp">💬 WhatsApp Channels</button>
+            </div>
+          </div>
+
+          <div class="tailor-layout">
+            <div class="neo-card form-card">
+              <div class="form-group">
+                <label for="tailorBaseCvSelect">Base CV from Vault</label>
+                <select id="tailorBaseCvSelect" class="neo-input"></select>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="tailorJobTitle">Target Job Title</label>
+                  <input id="tailorJobTitle" type="text" class="neo-input" placeholder="e.g., Senior Android Developer" />
+                </div>
+                <div class="form-group">
+                  <label for="tailorCompany">Company Name</label>
+                  <input id="tailorCompany" type="text" class="neo-input" placeholder="e.g., Acme Labs" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="tailorEmail">Recruiter / HR Email (auto-detected)</label>
+                  <input id="tailorEmail" type="email" class="neo-input" placeholder="careers@company.com" />
+                </div>
+                <div class="form-group">
+                  <label for="tailorDeadline">Closing Date / Note (optional)</label>
+                  <input id="tailorDeadline" type="text" class="neo-input" placeholder="e.g., 15 Jan 2027" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="tailorJobDesc">Job Description / WhatsApp Post</label>
+                  <div class="inline-actions">
+                    <label class="chip-btn" for="jobImageInput" tabindex="0">
+                      📷 Attach Advert Image
+                    </label>
+                    <input id="jobImageInput" type="file" accept="image/*" hidden />
+                    <button type="button" class="chip-btn" id="autoExtractBtn">Auto-Detect Details</button>
+                    <button type="button" class="chip-btn" id="clearTailorBtn">Clear</button>
+                  </div>
+                </div>
+                <textarea id="tailorJobDesc" class="neo-textarea" rows="8" placeholder="Paste the full job advert or WhatsApp message here…"></textarea>
+              </div>
+
+              <div id="advertImagePreviewBox" class="advert-preview hidden">
+                <div class="advert-preview-head">
+                  <strong>Attached Job Advert Image (side-by-side reference)</strong>
+                  <button type="button" class="chip-btn" id="removeAdvertImageBtn">Remove</button>
+                </div>
+                <img id="advertImagePreview" alt="Uploaded job advert preview" />
+                <p class="hint">On Android APK, Gemini Vision parses text straight from this screenshot automatically. Here on the web, transcribe the key requirements above or paste the post text.</p>
+              </div>
+
+              <div id="detectedBanner" class="detected-banner hidden"></div>
+
+              <div class="cta-bar">
+                <button type="button" class="btn btn-primary" id="tailorGenerateBtn">✦ Tailor CV Variant</button>
+                <button type="button" class="btn btn-accent" id="runAgentBtn">🚀 Run 4-Step Application Agent</button>
+              </div>
+            </div>
+
+            <div class="tailor-side">
+              <div class="neo-card side-sticker-card">
+                <img src="assets/images/tailor.jpg" alt="Tailor Studio artwork" />
+                <h3>Smart Local ATS Engine</h3>
+                <p>Matches your master CV against the job description keywords, ranks matching skills first, flags gaps to address, and keeps all certificates attached.</p>
+              </div>
+
+              <div class="neo-card side-sticker-card">
+                <img src="assets/images/certificates.jpg" alt="Certificates Vault artwork" />
+                <h3>Certificates Preserved</h3>
+                <p id="selectedCertsInfo">Select a Base CV to see linked certificate files and sections that will stay attached to every tailored variant.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: TAILORED VARIANTS -->
+        <section class="app-view" id="view-variants" aria-label="Tailored Variants">
+          <div class="page-head">
+            <div>
+              <span class="kicker">Library</span>
+              <h1>Tailored Variants</h1>
+              <p class="subtitle">Review ATS keyword alignment, edit tailored sections, print clean PDFs, or send straight to Gmail or WhatsApp.</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn btn-primary" data-view="tailor">+ New Tailored Variant</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="variantsSearch" type="search" placeholder="Search role, company, or skill…" aria-label="Search variants" />
+            </div>
+            <span class="count-pill" id="variantsCountPill">0 variants</span>
+          </div>
+
+          <div id="variantsList" class="card-grid"></div>
+        </section>
+
+        <!-- VIEW 4: APPLICATION TRACKER -->
+        <section class="app-view" id="view-tracker" aria-label="Applications Tracker">
+          <div class="page-head">
+            <div>
+              <span class="kicker">Pipeline</span>
+              <h1>Applications</h1>
+              <p class="subtitle">Track every Gmail, WhatsApp, Agent, or manual application with follow-up dates and ready-made email drafts.</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn btn-secondary" id="exportCsvBtn">Export CSV</button>
+              <button type="button" class="btn btn-primary" id="addApplicationBtn">+ Log Application</button>
+            </div>
+          </div>
+
+          <div class="stats-strip" id="trackerStats">
+            <div class="stat-card"><strong id="statTotal">0</strong><span>Total</span></div>
+            <div class="stat-card"><strong id="statApplied">0</strong><span>Applied</span></div>
+            <div class="stat-card"><strong id="statInterview">0</strong><span>Interview</span></div>
+            <div class="stat-card"><strong id="statOffer">0</strong><span>Offers</span></div>
+            <div class="stat-card warning-card"><strong id="statDue">0</strong><span>Follow-ups Due</span></div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="trackerSearch" type="search" placeholder="Search company, role, or email…" aria-label="Search applications" />
+            </div>
+            <select id="trackerStageFilter" class="neo-input compact-select" aria-label="Filter by stage">
+              <option value="ALL">All Stages</option>
+              <option value="Saved">Saved</option>
+              <option value="Applied">Applied</option>
+              <option value="Interview">Interview</option>
+              <option value="Offer">Offer</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select id="trackerChannelFilter" class="neo-input compact-select" aria-label="Filter by channel">
+              <option value="ALL">All Channels</option>
+              <option value="Gmail">Gmail</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Agent">Agent</option>
+              <option value="Manual">Manual</option>
+            </select>
+          </div>
+
+          <div id="trackerList" class="stack-list"></div>
+        </section>
+
+        <!-- VIEW 5: WHATSAPP CHANNELS HUB -->
+        <section class="app-view" id="view-whatsapp" aria-label="WhatsApp Channels Hub">
+          <div class="page-head">
+            <div>
+              <span class="kicker">Connector</span>
+              <h1>WhatsApp Channels</h1>
+              <p class="subtitle">Save job channel links offline, clean raw forwarded posts, and jump straight into Tailor Studio.</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn btn-secondary" data-view="tailor">Back to Tailor</button>
+            </div>
+          </div>
+
+          <div class="tailor-layout">
+            <div class="neo-card form-card">
+              <h3>Add a WhatsApp Job Channel</h3>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="waChannelName">Channel Name</label>
+                  <input id="waChannelName" type="text" class="neo-input" placeholder="e.g., Android Jobs Daily" />
+                </div>
+                <div class="form-group">
+                  <label for="waChannelCategory">Category</label>
+                  <input id="waChannelCategory" type="text" class="neo-input" placeholder="Tech / Remote / Graduate" value="Jobs" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="waChannelUrl">Channel Invite URL</label>
+                <input id="waChannelUrl" type="url" class="neo-input" placeholder="https://whatsapp.com/channel/…" />
+              </div>
+              <button type="button" class="btn btn-primary" id="saveWaChannelBtn">Save Channel Link</button>
+
+              <div class="divider-line"></div>
+
+              <h3>Clean &amp; Parse Raw WhatsApp Post</h3>
+              <div class="form-group">
+                <label for="waRawPost">Paste forwarded message</label>
+                <textarea id="waRawPost" class="neo-textarea" rows="5" placeholder="🔥 *HIRING:* Senior Kotlin Dev at Acme Labs — Send CV to hr@acme.com"></textarea>
+              </div>
+              <button type="button" class="btn btn-accent" id="parseWaPostBtn">Clean &amp; Send to Tailor Studio</button>
+            </div>
+
+            <div class="neo-card form-card">
+              <div class="side-head">
+                <img src="assets/images/whatsapp.jpg" alt="WhatsApp Channels sticker" class="mini-sticker" />
+                <div>
+                  <h3>Saved Channels</h3>
+                  <span class="hint" id="waCountHint">0 saved offline</span>
+                </div>
+              </div>
+              <div id="waChannelsList" class="stack-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Compact Footer -->
+        <footer class="app-footer">
+          <div>
+            <strong>CV Atelier</strong> — Built by <strong>Praise Masunga</strong> (<a href="mailto:praisemasunga8@gmail.com">praisemasunga8@gmail.com</a>)
+          </div>
+          <div class="footer-links">
+            <a id="repoLink" href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a id="changelogLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Changelog</a>
+            <a id="securityLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Security</a>
+            <a id="licenseLink" href="https://github.com" target="_blank" rel="noopener noreferrer">MIT License</a>
+          </div>
+        </footer>
+      </main>
+
+      <!-- Mobile Sticky 4-Tab Neumorphic Bottom Bar -->
+      <nav class="bottom-nav" role="tablist" aria-label="Mobile bottom navigation">
+        <button type="button" class="bottom-tab active" role="tab" aria-selected="true" data-view="vault">
+          <span aria-hidden="true">🗂</span>
+          <span>My CVs</span>
+        </button>
+        <button type="button" class="bottom-tab" role="tab" aria-selected="false" data-view="tailor">
+          <span aria-hidden="true">✦</span>
+          <span>Tailor</span>
+        </button>
+        <button type="button" class="bottom-tab" role="tab" aria-selected="false" data-view="variants">
+          <span aria-hidden="true">⧉</span>
+          <span>Variants</span>
+        </button>
+        <button type="button" class="bottom-tab" role="tab" aria-selected="false" data-view="tracker">
+          <span aria-hidden="true">◎</span>
+          <span>Tracker</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Base CV -->
+  <dialog id="cvModal" class="neo-dialog" aria-labelledby="cvModalTitle">
+    <form id="cvForm" method="dialog" class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="cvModalTitle">Add Master CV</h2>
+        <button type="button" class="icon-btn" data-close="cvModal" aria-label="Close">✕</button>
       </div>
-      <div class="footer-links">
-        <a id="repoLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Repository</a>
-        <a id="changelogLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Changelog</a>
-        <a id="securityLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Security</a>
-        <a id="licenseLink" href="https://github.com" target="_blank" rel="noopener noreferrer">MIT License</a>
+      <input type="hidden" id="cvIdInput" />
+
+      <div class="upload-zone">
+        <div>
+          <strong>Import file (optional)</strong>
+          <span class="hint">Upload a <code>.pdf</code> (stored offline for viewing) or <code>.txt/.md</code> (auto-fills text below).</span>
+        </div>
+        <label class="chip-btn primary" for="cvFileInput">Choose File</label>
+        <input id="cvFileInput" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden />
+      </div>
+      <div id="cvFileInfo" class="hint"></div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="cvTitleInput">CV Title</label>
+          <input id="cvTitleInput" type="text" class="neo-input" required placeholder="e.g., Software Engineer Master CV" />
+        </div>
+        <div class="form-group">
+          <label for="cvFullNameInput">Full Name</label>
+          <input id="cvFullNameInput" type="text" class="neo-input" placeholder="e.g., Praise Masunga" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="cvContactInput">Contact Header (email, phone, location, links)</label>
+        <input id="cvContactInput" type="text" class="neo-input" placeholder="email@example.com • +1 555 0100 • City, Country • github.com/..." />
+      </div>
+
+      <div class="form-group">
+        <label for="cvSummaryInput">Professional Summary</label>
+        <textarea id="cvSummaryInput" class="neo-textarea" rows="3" placeholder="Concise overview of your strengths and experience…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="cvSkillsInput">Skills (comma-separated)</label>
+        <input id="cvSkillsInput" type="text" class="neo-input" placeholder="Kotlin, Jetpack Compose, Android, Firebase, SQL, Git" />
+      </div>
+
+      <div class="form-group">
+        <label for="cvExperienceInput">Experience &amp; Projects</label>
+        <textarea id="cvExperienceInput" class="neo-textarea" rows="4" placeholder="Role — Company (Dates)&#10;• Impact bullet point…"></textarea>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="cvCertsTextInput">Education &amp; Certificates (always kept)</label>
+          <textarea id="cvCertsTextInput" class="neo-textarea" rows="3" placeholder="BSc Computer Science — University&#10;Google Associate Android Developer"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="cvRefereesInput">Languages, Awards &amp; Referees</label>
+          <textarea id="cvRefereesInput" class="neo-textarea" rows="3" placeholder="Languages: English&#10;Referee: Name, Title, Contact"></textarea>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="label-row">
+          <label>Attached Certificate Files (PDF / Images stored offline)</label>
+          <label class="chip-btn" for="certFileInput">+ Attach Certificate</label>
+          <input id="certFileInput" type="file" accept=".pdf,image/*,application/pdf" multiple hidden />
+        </div>
+        <div id="pendingCertsList" class="chip-wrap"></div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-close="cvModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Master CV</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Variant Editor & Preview -->
+  <dialog id="variantModal" class="neo-dialog wide" aria-labelledby="variantModalTitle">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div>
+          <h2 id="variantModalTitle">Tailored Variant</h2>
+          <span class="hint" id="variantMetaSubtitle"></span>
+        </div>
+        <button type="button" class="icon-btn" data-close="variantModal" aria-label="Close">✕</button>
+      </div>
+
+      <div id="variantKeywordBox" class="keyword-panel"></div>
+
+      <input type="hidden" id="varIdInput" />
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="varJobTitleInput">Job Title</label>
+          <input id="varJobTitleInput" type="text" class="neo-input" />
+        </div>
+        <div class="form-group">
+          <label for="varCompanyInput">Company</label>
+          <input id="varCompanyInput" type="text" class="neo-input" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="varSummaryInput">Tailored Summary</label>
+        <textarea id="varSummaryInput" class="neo-textarea" rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="varSkillsInput">Prioritized Skills</label>
+        <input id="varSkillsInput" type="text" class="neo-input" />
+      </div>
+      <div class="form-group">
+        <label for="varExperienceInput">Experience &amp; Achievements</label>
+        <textarea id="varExperienceInput" class="neo-textarea" rows="5"></textarea>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="varCertsInput">Preserved Education &amp; Certificates</label>
+          <textarea id="varCertsInput" class="neo-textarea" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="varRefereesInput">Languages, Awards &amp; Referees</label>
+          <textarea id="varRefereesInput" class="neo-textarea" rows="3"></textarea>
+        </div>
+      </div>
+      <div id="varAttachedCertsBox" class="chip-wrap"></div>
+
+      <div class="dialog-actions wrap">
+        <button type="button" class="btn btn-secondary" id="varPrintPdfBtn">🖨 Print / Save PDF</button>
+        <button type="button" class="btn btn-secondary" id="varGmailBtn">✉ Gmail Apply</button>
+        <button type="button" class="btn btn-secondary" id="varWhatsappBtn">💬 WhatsApp Send</button>
+        <button type="button" class="btn btn-primary" id="varSaveBtn">Save Changes</button>
       </div>
     </div>
-  </footer>
+  </dialog>
+
+  <!-- MODAL: AI Application Agent 4-Step Packet -->
+  <dialog id="agentModal" class="neo-dialog wide" aria-labelledby="agentModalTitle">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div class="side-head">
+          <img src="assets/images/agent.jpg" alt="" aria-hidden="true" class="mini-sticker" />
+          <div>
+            <h2 id="agentModalTitle">4-Step Application Packet</h2>
+            <span class="hint" id="agentSubtitle">Review &amp; approve before sending</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" data-close="agentModal" aria-label="Close">✕</button>
+      </div>
+      <div id="agentStepsContainer" class="stack-list"></div>
+      <div class="dialog-actions wrap">
+        <button type="button" class="btn btn-secondary" id="agentPrintBtn">🖨 Print PDF</button>
+        <button type="button" class="btn btn-secondary" id="agentWaBtn">💬 WhatsApp Packet</button>
+        <button type="button" class="btn btn-primary" id="agentGmailBtn">✉ Approve &amp; Open Gmail</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Gmail Apply Sheet -->
+  <dialog id="gmailModal" class="neo-dialog" aria-labelledby="gmailModalTitle">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="gmailModalTitle">Gmail Apply</h2>
+        <button type="button" class="icon-btn" data-close="gmailModal" aria-label="Close">✕</button>
+      </div>
+      <div class="form-group">
+        <label for="gmailToInput">To (Recruiter / HR Email)</label>
+        <input id="gmailToInput" type="email" class="neo-input" placeholder="careers@company.com" />
+      </div>
+      <div class="form-group">
+        <label for="gmailSubjectInput">Subject</label>
+        <input id="gmailSubjectInput" type="text" class="neo-input" />
+      </div>
+      <div class="form-group">
+        <label for="gmailBodyInput">Cover Email</label>
+        <textarea id="gmailBodyInput" class="neo-textarea" rows="8"></textarea>
+      </div>
+      <p class="hint">Remember to attach your exported PDF (click <strong>Print / Save PDF</strong> first) inside your mail app before pressing Send.</p>
+      <div class="dialog-actions wrap">
+        <button type="button" class="btn btn-secondary" id="gmailCopyBtn">Copy Draft</button>
+        <button type="button" class="btn btn-primary" id="gmailOpenBtn">Open Mail &amp; Track</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Log / Edit Application -->
+  <dialog id="trackerModal" class="neo-dialog" aria-labelledby="trackerModalTitle">
+    <form id="trackerForm" method="dialog" class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="trackerModalTitle">Log Application</h2>
+        <button type="button" class="icon-btn" data-close="trackerModal" aria-label="Close">✕</button>
+      </div>
+      <input type="hidden" id="appIdInput" />
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="appRoleInput">Job Title</label>
+          <input id="appRoleInput" type="text" class="neo-input" required placeholder="e.g., Kotlin Engineer" />
+        </div>
+        <div class="form-group">
+          <label for="appCompanyInput">Company</label>
+          <input id="appCompanyInput" type="text" class="neo-input" placeholder="e.g., CloudPay" />
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label for="appStageInput">Stage</label>
+          <select id="appStageInput" class="neo-input">
+            <option value="Saved">Saved</option>
+            <option value="Applied">Applied</option>
+            <option value="Interview">Interview</option>
+            <option value="Offer">Offer</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="appChannelInput">Channel</label>
+          <select id="appChannelInput" class="neo-input">
+            <option value="Gmail">Gmail</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="Agent">Agent</option>
+            <option value="Manual">Manual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="appFollowUpInput">Follow-up Date</label>
+          <input id="appFollowUpInput" type="date" class="neo-input" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="appContactInput">Recruiter Email / Contact</label>
+        <input id="appContactInput" type="text" class="neo-input" placeholder="hr@company.com or WhatsApp contact" />
+      </div>
+      <div class="form-group">
+        <label for="appNotesInput">Notes</label>
+        <textarea id="appNotesInput" class="neo-textarea" rows="3" placeholder="Interview prep notes, salary range, next step…"></textarea>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-close="trackerModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Application</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Uploaded PDF / Attachment Viewer -->
+  <dialog id="pdfViewerModal" class="neo-dialog wide" aria-labelledby="pdfViewerTitle">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="pdfViewerTitle">Document Viewer</h2>
+        <div class="inline-actions">
+          <a id="pdfDownloadLink" class="chip-btn primary" download>Download</a>
+          <button type="button" class="icon-btn" data-close="pdfViewerModal" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div id="pdfViewerContainer" class="pdf-viewer-box"></div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Backup & Restore -->
+  <dialog id="backupModal" class="neo-dialog" aria-labelledby="backupModalTitle">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="backupModalTitle">Backup &amp; Restore</h2>
+        <button type="button" class="icon-btn" data-close="backupModal" aria-label="Close">✕</button>
+      </div>
+      <p class="hint">Export your web CV Vault, tailored variants, WhatsApp channels, and tracked applications as JSON — or restore a previous backup anytime.</p>
+      <div class="dialog-actions wrap left">
+        <button type="button" class="btn btn-primary" id="exportJsonBtn">Download JSON Backup</button>
+        <label class="btn btn-secondary" for="importJsonInput">Import JSON Backup</label>
+        <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+        <button type="button" class="btn btn-danger" id="clearAllDataBtn">Reset Local Data</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Dedicated ATS Print Sheet (visible only when printing/saving PDF) -->
+  <section id="printArea" class="print-area" aria-hidden="true"></section>
 
   <script src="assets/app.js"></script>
 </body>

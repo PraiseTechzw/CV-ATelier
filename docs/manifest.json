@@ -1,0 +1,19 @@
+{
+  "name": "CV Atelier",
+  "short_name": "CV Atelier",
+  "description": "Neumorphic CV Vault, Tailor Studio, Certificate Merger, WhatsApp Channels, Gmail Apply, and Application Tracker — built by Praise Masunga.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#e8edf4",
+  "theme_color": "#254a85",
+  "icons": [
+    {
+      "src": "assets/images/app-icon.jpg",
+      "sizes": "256x256",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
