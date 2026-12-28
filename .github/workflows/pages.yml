@@ -27,7 +27,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify Pages site files
         run: test -f docs/index.html && test -f docs/manifest.json && test -f docs/sw.js && test -f docs/assets/app.js && test -f docs/assets/style.css
