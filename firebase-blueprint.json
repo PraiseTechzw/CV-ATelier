@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "BaseCv": {
+      "title": "BaseCv",
+      "description": "Uploaded master PDF CV archived by the authenticated user with AI-extracted structure for cross-device tailoring.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Human-readable CV label (1-120 chars)." },
+        "fileName": { "type": "string", "description": "Original PDF filename (1-160 chars)." },
+        "fileSizeBytes": { "type": "integer", "description": "PDF file size in bytes (>= 0)." },
+        "pageCount": { "type": "integer", "description": "Number of pages in the uploaded PDF (>= 1)." },
+        "localPdfPath": { "type": "string", "description": "App-internal PDF path on uploading device (<= 400 chars)." },
+        "contactHeader": { "type": "string", "description": "Candidate name and contact lines (<= 500 chars)." },
+        "extractedSummary": { "type": "string", "description": "Extracted professional summary (<= 2500 chars)." },
+        "extractedText": { "type": "string", "description": "Full structured CV text extraction (<= 24000 chars)." },
+        "detectedSkills": { "type": "array", "description": "Up to 25 detected skill labels." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "fileName",
+        "fileSizeBytes",
+        "pageCount",
+        "localPdfPath",
+        "contactHeader",
+        "extractedSummary",
+        "extractedText",
+        "detectedSkills",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CvVariant": {
+      "title": "CvVariant",
+      "description": "Job-tailored resume variant generated from a BaseCv and a target job description.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "baseCvId": { "type": "string", "description": "Reference ID of the source BaseCv." },
+        "baseCvTitle": { "type": "string", "description": "Snapshot title of the source BaseCv (<= 120 chars)." },
+        "jobTitle": { "type": "string", "description": "Target job title (1-120 chars)." },
+        "companyName": { "type": "string", "description": "Target company name (<= 120 chars)." },
+        "jobDescription": { "type": "string", "description": "Target job description text (<= 10000 chars)." },
+        "contactHeader": { "type": "string", "description": "Candidate contact header lines (<= 500 chars)." },
+        "tailoredHeadline": { "type": "string", "description": "Tailored 1-line headline (<= 180 chars)." },
+        "tailoredSummary": { "type": "string", "description": "Tailored professional summary (<= 2500 chars)." },
+        "tailoredSkills": { "type": "array", "description": "Up to 25 prioritized skill strings." },
+        "tailoredExperience": { "type": "array", "description": "Up to 12 encoded experience role entries." },
+        "tailoredEducation": { "type": "string", "description": "Education & certifications summary (<= 2500 chars)." },
+        "tailoredProjects": { "type": "string", "description": "Projects & highlights section (<= 3000 chars)." },
+        "tailoredCertifications": { "type": "string", "description": "Preserved certifications and licenses verbatim (<= 2500 chars)." },
+        "tailoredLanguages": { "type": "string", "description": "Languages and proficiency levels (<= 600 chars)." },
+        "tailoredAwards": { "type": "string", "description": "Awards, honors, and publications (<= 1500 chars)." },
+        "tailoredReferences": { "type": "string", "description": "Referees or references section (<= 1500 chars)." },
+        "attachedPageIndices": { "type": "array", "description": "0-based page indices from source BaseCv PDF to append (e.g. certificates)." },
+        "atsMatchScore": { "type": "integer", "description": "Estimated ATS alignment score (0-100)." },
+        "matchedKeywords": { "type": "array", "description": "Up to 20 matched JD keywords." },
+        "missingKeywords": { "type": "array", "description": "Up to 20 missing JD keywords." },
+        "tailorNotes": { "type": "string", "description": "Recruiter guidance notes (<= 2000 chars)." },
+        "tone": {
+          "type": "string",
+          "enum": ["EXECUTIVE", "TECHNICAL", "CONCISE", "CREATIVE"],
+          "description": "Writing tone used to tailor the variant."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "READY", "APPLIED"],
+          "description": "Application status of this tailored CV variant."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "baseCvId",
+        "baseCvTitle",
+        "jobTitle",
+        "companyName",
+        "jobDescription",
+        "contactHeader",
+        "tailoredHeadline",
+        "tailoredSummary",
+        "tailoredSkills",
+        "tailoredExperience",
+        "tailoredEducation",
+        "tailoredProjects",
+        "atsMatchScore",
+        "matchedKeywords",
+        "missingKeywords",
+        "tailorNotes",
+        "tone",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Tracked job application sent via Gmail, Email, WhatsApp, or Portal with follow-up reminders and stage progression.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "variantId": { "type": "string", "description": "Optional linked CvVariant document ID (<= 128 chars)." },
+        "jobTitle": { "type": "string", "description": "Target role title (1-120 chars)." },
+        "companyName": { "type": "string", "description": "Company or employer name (<= 120 chars)." },
+        "channel": {
+          "type": "string",
+          "enum": ["GMAIL", "EMAIL", "WHATSAPP", "PORTAL"],
+          "description": "Submission channel used."
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["SENT", "SCREENING", "INTERVIEW", "OFFER", "REJECTED", "WITHDRAWN"],
+          "description": "Current hiring pipeline stage."
+        },
+        "recipientEmail": { "type": "string", "description": "Recruiter or HR email address (<= 254 chars)." },
+        "recipientPhone": { "type": "string", "description": "Optional recruiter phone/WhatsApp number (<= 40 chars)." },
+        "subject": { "type": "string", "description": "Email subject line (<= 200 chars)." },
+        "coverMessage": { "type": "string", "description": "Cover email or application message sent (<= 6000 chars)." },
+        "atsMatchScore": { "type": "integer", "description": "ATS match snapshot at apply time (0-100)." },
+        "appliedAtMs": { "type": "integer", "description": "Epoch ms when the application was sent." },
+        "followUpDueMs": { "type": "integer", "description": "Epoch ms for next follow-up reminder (0 = none)." },
+        "followUpCount": { "type": "integer", "description": "Number of follow-ups sent (0-50)." },
+        "nextAction": { "type": "string", "description": "Short next step note (<= 200 chars)." },
+        "notes": { "type": "string", "description": "Interview details, salary range, or links (<= 3000 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated on write." }
+      },
+      "required": [
+        "userId",
+        "variantId",
+        "jobTitle",
+        "companyName",
+        "channel",
+        "stage",
+        "recipientEmail",
+        "recipientPhone",
+        "subject",
+        "coverMessage",
+        "atsMatchScore",
+        "appliedAtMs",
+        "followUpDueMs",
+        "followUpCount",
+        "nextAction",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/cvs/{cvId}": {
+      "schema": { "$ref": "#/entities/BaseCv" },
+      "description": "User-isolated base PDF CV records."
+    },
+    "/users/{userId}/variants/{variantId}": {
+      "schema": { "$ref": "#/entities/CvVariant" },
+      "description": "User-isolated job-tailored CV variant records."
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "User-isolated job application tracking records."
+    }
+  }
+}

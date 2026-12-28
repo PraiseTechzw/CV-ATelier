@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- Exclude large device-local PDFs so cloud backups stay compact and paths stay valid -->
+        <exclude domain="file" path="cvs" />
+        <exclude domain="file" path="variants" />
+        <!-- Exclude SharedPreferences (Firebase/App Check/GMS local token stores; user prefs use DataStore) -->
+        <exclude domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <!-- Exclude temporary exported variants and debug/token shared preferences -->
+        <exclude domain="file" path="variants" />
+        <exclude domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

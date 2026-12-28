@@ -1,0 +1,220 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(value, maxCount) {
+      return value is list &&
+             value.size() <= maxCount &&
+             (value.size() == 0 || value[0] is string);
+    }
+
+    function isValidBaseCv(data) {
+      return data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 20000000 &&
+             data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 200 &&
+             data.localPdfPath is string && data.localPdfPath.size() <= 400 &&
+             data.contactHeader is string && data.contactHeader.size() <= 500 &&
+             data.extractedSummary is string && data.extractedSummary.size() <= 2500 &&
+             data.extractedText is string && data.extractedText.size() <= 24000 &&
+             isValidStringList(data.detectedSkills, 25) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCvVariant(data) {
+      return data.userId == request.auth.uid &&
+             data.baseCvId is string && data.baseCvId.size() >= 1 && data.baseCvId.size() <= 128 &&
+             data.baseCvTitle is string && data.baseCvTitle.size() <= 120 &&
+             data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 120 &&
+             data.companyName is string && data.companyName.size() <= 120 &&
+             data.jobDescription is string && data.jobDescription.size() <= 10000 &&
+             data.contactHeader is string && data.contactHeader.size() <= 500 &&
+             data.tailoredHeadline is string && data.tailoredHeadline.size() <= 180 &&
+             data.tailoredSummary is string && data.tailoredSummary.size() <= 2500 &&
+             isValidStringList(data.tailoredSkills, 25) &&
+             isValidStringList(data.tailoredExperience, 12) &&
+             data.tailoredEducation is string && data.tailoredEducation.size() <= 2500 &&
+             data.tailoredProjects is string && data.tailoredProjects.size() <= 3000 &&
+             (!('tailoredCertifications' in data) || (data.tailoredCertifications is string && data.tailoredCertifications.size() <= 2500)) &&
+             (!('tailoredLanguages' in data) || (data.tailoredLanguages is string && data.tailoredLanguages.size() <= 600)) &&
+             (!('tailoredAwards' in data) || (data.tailoredAwards is string && data.tailoredAwards.size() <= 1500)) &&
+             (!('tailoredReferences' in data) || (data.tailoredReferences is string && data.tailoredReferences.size() <= 1500)) &&
+             (!('attachedPageIndices' in data) || (data.attachedPageIndices is list && data.attachedPageIndices.size() <= 25)) &&
+             data.atsMatchScore is int && data.atsMatchScore >= 0 && data.atsMatchScore <= 100 &&
+             isValidStringList(data.matchedKeywords, 20) &&
+             isValidStringList(data.missingKeywords, 20) &&
+             data.tailorNotes is string && data.tailorNotes.size() <= 2000 &&
+             data.tone in ['EXECUTIVE', 'TECHNICAL', 'CONCISE', 'CREATIVE'] &&
+             data.status in ['DRAFT', 'READY', 'APPLIED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/cvs/{cvId} {
+      allow get: if isOwner(userId) && isValidId(cvId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(cvId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'fileName', 'fileSizeBytes', 'pageCount',
+                         'localPdfPath', 'contactHeader', 'extractedSummary', 'extractedText',
+                         'detectedSkills', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'fileName', 'fileSizeBytes', 'pageCount',
+                         'localPdfPath', 'contactHeader', 'extractedSummary', 'extractedText',
+                         'detectedSkills', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBaseCv(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(cvId) &&
+                       isValidBaseCv(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'contactHeader', 'extractedSummary', 'extractedText',
+                           'detectedSkills', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'localPdfPath', 'fileName', 'fileSizeBytes', 'pageCount', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(cvId);
+    }
+
+    match /users/{userId}/variants/{variantId} {
+      allow get: if isOwner(userId) && isValidId(variantId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(variantId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'baseCvId', 'baseCvTitle', 'jobTitle', 'companyName',
+                         'jobDescription', 'contactHeader', 'tailoredHeadline', 'tailoredSummary',
+                         'tailoredSkills', 'tailoredExperience', 'tailoredEducation', 'tailoredProjects',
+                         'atsMatchScore', 'matchedKeywords', 'missingKeywords', 'tailorNotes',
+                         'tone', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'baseCvId', 'baseCvTitle', 'jobTitle', 'companyName',
+                         'jobDescription', 'contactHeader', 'tailoredHeadline', 'tailoredSummary',
+                         'tailoredSkills', 'tailoredExperience', 'tailoredEducation', 'tailoredProjects',
+                         'tailoredCertifications', 'tailoredLanguages', 'tailoredAwards',
+                         'tailoredReferences', 'attachedPageIndices',
+                         'atsMatchScore', 'matchedKeywords', 'missingKeywords', 'tailorNotes',
+                         'tone', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCvVariant(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(variantId) &&
+                       isValidCvVariant(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().baseCvId == existing().baseCvId &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['attachedPageIndices', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'jobTitle', 'companyName', 'contactHeader', 'tailoredHeadline',
+                           'tailoredSummary', 'tailoredSkills', 'tailoredExperience',
+                           'tailoredEducation', 'tailoredProjects',
+                           'tailoredCertifications', 'tailoredLanguages', 'tailoredAwards',
+                           'tailoredReferences', 'attachedPageIndices',
+                           'tailorNotes', 'atsMatchScore', 'matchedKeywords', 'missingKeywords',
+                           'status', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(variantId);
+    }
+
+    function isValidJobApplication(data) {
+      return data.userId == request.auth.uid &&
+             data.variantId is string && data.variantId.size() <= 128 &&
+             data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 120 &&
+             data.companyName is string && data.companyName.size() <= 120 &&
+             data.channel in ['GMAIL', 'EMAIL', 'WHATSAPP', 'PORTAL'] &&
+             data.stage in ['SENT', 'SCREENING', 'INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'] &&
+             data.recipientEmail is string && data.recipientEmail.size() <= 254 &&
+             data.recipientPhone is string && data.recipientPhone.size() <= 40 &&
+             data.subject is string && data.subject.size() <= 200 &&
+             data.coverMessage is string && data.coverMessage.size() <= 6000 &&
+             data.atsMatchScore is int && data.atsMatchScore >= 0 && data.atsMatchScore <= 100 &&
+             data.appliedAtMs is int && data.appliedAtMs >= 0 &&
+             data.followUpDueMs is int && data.followUpDueMs >= 0 &&
+             data.followUpCount is int && data.followUpCount >= 0 && data.followUpCount <= 50 &&
+             data.nextAction is string && data.nextAction.size() <= 200 &&
+             data.notes is string && data.notes.size() <= 3000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/applications/{applicationId} {
+      allow get: if isOwner(userId) && isValidId(applicationId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(applicationId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'variantId', 'jobTitle', 'companyName', 'channel', 'stage',
+                         'recipientEmail', 'recipientPhone', 'subject', 'coverMessage',
+                         'atsMatchScore', 'appliedAtMs', 'followUpDueMs', 'followUpCount',
+                         'nextAction', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'variantId', 'jobTitle', 'companyName', 'channel', 'stage',
+                         'recipientEmail', 'recipientPhone', 'subject', 'coverMessage',
+                         'atsMatchScore', 'appliedAtMs', 'followUpDueMs', 'followUpCount',
+                         'nextAction', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidJobApplication(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(applicationId) &&
+                       isValidJobApplication(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().variantId == existing().variantId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'jobTitle', 'companyName', 'channel', 'stage',
+                         'recipientEmail', 'recipientPhone', 'subject', 'coverMessage',
+                         'atsMatchScore', 'appliedAtMs', 'followUpDueMs', 'followUpCount',
+                         'nextAction', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(applicationId);
+    }
+  }
+}

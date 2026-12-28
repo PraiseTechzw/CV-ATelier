@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude large device-local PDF files (up to 16 MB each) to stay within Auto Backup quota -->
+    <exclude domain="file" path="cvs" />
+    <exclude domain="file" path="variants" />
+    <!-- Exclude SharedPreferences (only used by Firebase/App Check/GMS local token stores; user prefs use DataStore) -->
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>
