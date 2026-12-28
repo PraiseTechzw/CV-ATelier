@@ -32,10 +32,23 @@ jobs:
       - name: Verify Pages site files
         run: test -f docs/index.html && test -f docs/assets/app.js && test -f docs/assets/style.css
 
+      - name: Check if GitHub Pages is enabled
+        id: check_pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          if gh api "repos/${REPO}/pages" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::error::GitHub Pages is not enabled yet. Go to Settings -> Pages -> Build and deployment -> Source -> GitHub Actions, then re-run this workflow. (Note: private repos on GitHub Free cannot enable Pages.)"
+            exit 1
+          fi
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload docs site artifact
         uses: actions/upload-pages-artifact@v3
