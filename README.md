@@ -68,6 +68,7 @@ By default, every release publishes an installable `CV-Atelier-vX.Y.Z-android.ap
 
 | Secret | Purpose |
 | --- | --- |
+| `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded contents of `app/google-services.json` so CI and release APKs include Firebase Auth, Firestore, and AI Logic config |
 | `KEYSTORE_BASE64` | Base64-encoded contents of your release upload keystore (`.jks`) |
 | `STORE_PASSWORD` | Keystore password |
 | `KEY_PASSWORD` | Key password |
