@@ -137,6 +137,34 @@ data class ParsedCvPayload(
     val detectedSkills: List<String>,
 )
 
+data class ScannedJobImagePost(
+    val jobTitle: String,
+    val companyName: String,
+    val jobDescription: String,
+    val recruiterEmail: String = "",
+    val applicationChannelHint: String = "",
+)
+
+/**
+ * Ensures any recruiter email spotted on a job flyer/screenshot is embedded in the
+ * job description text so downstream Gmail & AI Application Agent auto-detection finds it.
+ */
+internal fun mergeJobDescriptionWithContact(
+    description: String,
+    recruiterEmail: String,
+): String {
+    val cleanDesc = description.trim()
+    val cleanEmail = recruiterEmail.trim()
+    if (cleanEmail.isBlank() || cleanDesc.contains(cleanEmail, ignoreCase = true)) {
+        return cleanDesc
+    }
+    return if (cleanDesc.isBlank()) {
+        "Apply to: $cleanEmail"
+    } else {
+        "$cleanDesc\n\nApply to: $cleanEmail"
+    }
+}
+
 data class TailoredCvDraft(
     val tailoredHeadline: String,
     val tailoredSummary: String,

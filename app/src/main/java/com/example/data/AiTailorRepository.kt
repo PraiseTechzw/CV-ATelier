@@ -149,6 +149,23 @@ class AiTailorRepository {
         thinkingConfig = thinkingConfig { thinkingLevel = level }
     }
 
+    private val jobPostSchema = Schema.obj(
+        properties = mapOf(
+            "jobTitle" to Schema.string("Exact job title / role advertised in the image. Empty string if not visible."),
+            "companyName" to Schema.string("Employer or organization name visible in the image. Empty string if not specified."),
+            "jobDescription" to Schema.string("Complete, clean plain-text transcription and structured summary of the job advert preserving ALL duties, requirements, qualifications, location/remote mode, salary, closing date, and how-to-apply instructions."),
+            "recruiterEmail" to Schema.string("Recruiter or HR email address visible in the image. Empty string if none."),
+            "applicationChannelHint" to Schema.string("Best matching application channel if shown: 'Gmail', 'WhatsApp', 'Portal', or empty string."),
+        ),
+    )
+
+    private fun jobPostConfig(level: ThinkingLevel) = generationConfig {
+        responseMimeType = "application/json"
+        responseSchema = jobPostSchema
+        maxOutputTokens = 4096
+        thinkingConfig = thinkingConfig { thinkingLevel = level }
+    }
+
     private val primaryParseModel by lazy {
         Firebase.ai.generativeModel(
             modelName = "gemini-4-hydrogen",
@@ -202,6 +219,20 @@ class AiTailorRepository {
         Firebase.ai.generativeModel(
             modelName = "gemini-3.5-flash-lite",
             generationConfig = prepConfig(ThinkingLevel.MINIMAL),
+        )
+    }
+
+    private val primaryJobImageModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = jobPostConfig(ThinkingLevel.LOW),
+        )
+    }
+
+    private val fallbackJobImageModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = jobPostConfig(ThinkingLevel.MINIMAL),
         )
     }
 
@@ -497,6 +528,58 @@ class AiTailorRepository {
         throw e
     } catch (e: Exception) {
         Log.e(TAG, "Failed to generate agent interview prep", e)
+        Result.failure(e)
+    }
+
+    suspend fun parseJobPostImage(
+        imageBytes: ByteArray,
+        mimeType: String = "image/jpeg",
+    ): Result<ScannedJobImagePost> = try {
+        if (imageBytes.isEmpty()) {
+            return Result.failure(IllegalArgumentException("The selected image is empty."))
+        }
+        val promptContent = content {
+            inlineData(imageBytes, mimeType)
+            text(
+                """
+                Read this job posting image, flyer, poster, or screenshot accurately.
+                CRITICAL RULES:
+                1. Transcribe and organize every real detail visible in the image WITHOUT inventing missing facts.
+                2. Extract the exact `jobTitle` and `companyName`.
+                3. In `jobDescription`, produce a clean, well-structured plain-text version containing: role overview, responsibilities, required qualifications/skills, location/work mode, salary/benefits (if shown), closing date/deadline (if shown), and application instructions (including phone/WhatsApp/email/portal links).
+                4. Extract `recruiterEmail` accurately if any email address appears.
+                5. Set `applicationChannelHint` to 'Gmail', 'WhatsApp', 'Portal', or '' based on how the advert says to apply.
+                Return valid JSON matching the schema. If the image does not contain a job posting, still transcribe what is readable clearly and leave unknown fields empty.
+                """.trimIndent(),
+            )
+        }
+        val jsonText = runWithFallback(primaryJobImageModel, fallbackJobImageModel) { model ->
+            streamJson(model, promptContent)
+        }
+        if (jsonText.isBlank()) {
+            Result.failure(IllegalStateException("AI returned an empty response while reading the job image."))
+        } else {
+            val json = JSONObject(jsonText)
+            val description = json.optString("jobDescription").trim()
+            val email = json.optString("recruiterEmail").trim()
+            val mergedDesc = mergeJobDescriptionWithContact(description, email)
+            Result.success(
+                ScannedJobImagePost(
+                    jobTitle = json.optString("jobTitle").trim(),
+                    companyName = json.optString("companyName").trim(),
+                    jobDescription = mergedDesc,
+                    recruiterEmail = email,
+                    applicationChannelHint = json.optString("applicationChannelHint").trim(),
+                ),
+            )
+        }
+    } catch (e: TimeoutCancellationException) {
+        Log.e(TAG, "Job image parsing timed out", e)
+        Result.failure(IllegalStateException("Reading the job image timed out. Please try again."))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to parse job post image with Gemini", e)
         Result.failure(e)
     }
 

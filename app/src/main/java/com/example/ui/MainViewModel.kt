@@ -14,7 +14,9 @@ import com.example.data.CvVariant
 import com.example.data.ExperienceRole
 import com.example.data.GmailHelper
 import com.example.data.JobApplication
+import com.example.data.JobImageReader
 import com.example.data.PdfStorageManager
+import com.example.data.ScannedJobImagePost
 import com.example.data.TailorTone
 import com.example.data.VariantStatus
 import com.example.data.WhatsAppChannelHelper
@@ -64,10 +66,18 @@ sealed interface AgentRunState {
     data class Error(val message: String) : AgentRunState
 }
 
+sealed interface JobImageParseState {
+    data object Idle : JobImageParseState
+    data class Scanning(val previewUri: Uri) : JobImageParseState
+    data class Parsed(val result: ScannedJobImagePost, val previewUri: Uri) : JobImageParseState
+    data class Error(val message: String, val previewUri: Uri? = null) : JobImageParseState
+}
+
 class MainViewModel(
     private val cvRepository: CvRepository,
     private val aiRepository: AiTailorRepository,
     val pdfManager: PdfStorageManager,
+    private val jobImageReader: JobImageReader? = null,
 ) : ViewModel() {
 
     val cvsState: StateFlow<DataUiState<List<BaseCv>>> = cvRepository.observeCvs()
@@ -130,6 +140,9 @@ class MainViewModel(
     private val _agentState = MutableStateFlow<AgentRunState>(AgentRunState.Idle)
     val agentState: StateFlow<AgentRunState> = _agentState.asStateFlow()
 
+    private val _jobImageState = MutableStateFlow<JobImageParseState>(JobImageParseState.Idle)
+    val jobImageState: StateFlow<JobImageParseState> = _jobImageState.asStateFlow()
+
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
 
@@ -151,6 +164,52 @@ class MainViewModel(
 
     fun resetAgentState() {
         _agentState.value = AgentRunState.Idle
+    }
+
+    fun resetJobImageState() {
+        _jobImageState.value = JobImageParseState.Idle
+    }
+
+    fun parseJobPostImage(uri: Uri) {
+        val reader = jobImageReader
+        if (reader == null) {
+            _jobImageState.value = JobImageParseState.Error(
+                message = "Image scanner isn't available right now.",
+                previewUri = uri,
+            )
+            return
+        }
+        viewModelScope.launch {
+            _jobImageState.value = JobImageParseState.Scanning(uri)
+            val encoded = reader.loadAndCompress(uri).getOrElse { err ->
+                _jobImageState.value = JobImageParseState.Error(
+                    message = err.localizedMessage ?: "Could not read the selected image.",
+                    previewUri = uri,
+                )
+                return@launch
+            }
+            aiRepository.parseJobPostImage(encoded.bytes, encoded.mimeType)
+                .onSuccess { parsed ->
+                    if (parsed.jobDescription.isBlank() && parsed.jobTitle.isBlank()) {
+                        _jobImageState.value = JobImageParseState.Error(
+                            message = "No readable job text was found in that image. Try a clearer screenshot.",
+                            previewUri = uri,
+                        )
+                    } else {
+                        _jobImageState.value = JobImageParseState.Parsed(parsed, uri)
+                        _toastMessage.value = buildString {
+                            append("Job image parsed")
+                            if (parsed.jobTitle.isNotBlank()) append(": ${parsed.jobTitle}")
+                        }
+                    }
+                }
+                .onFailure { err ->
+                    _jobImageState.value = JobImageParseState.Error(
+                        message = err.localizedMessage ?: "Failed to scan the job image. Please try again.",
+                        previewUri = uri,
+                    )
+                }
+        }
     }
 
     fun draftCoverEmailWithAi(variant: CvVariant, recipientEmail: String = "") {

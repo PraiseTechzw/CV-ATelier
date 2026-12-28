@@ -1,12 +1,12 @@
 package com.example.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RocketLaunch
@@ -94,6 +95,9 @@ fun TailorStudioScreen(
     agentState: AgentRunState = AgentRunState.Idle,
     onRunAgent: (BaseCv, String, String, String, TailorTone) -> Unit = { _, _, _, _, _ -> },
     onResetAgentState: () -> Unit = {},
+    jobImageState: JobImageParseState = JobImageParseState.Idle,
+    onScanJobImage: (Uri) -> Unit = {},
+    onResetJobImageState: () -> Unit = {},
 ) {
     val palette = NeumorphicTheme.palette
     val clipboard = LocalClipboardManager.current
@@ -132,39 +136,62 @@ fun TailorStudioScreen(
         }
     }
 
+    var lastAppliedImageKey by remember { mutableStateOf<String?>(null) }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            importNotice = null
+            onScanJobImage(uri)
+        }
+    }
+
+    fun launchJobImagePicker() {
+        imagePickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+        )
+    }
+
+    LaunchedEffect(jobImageState) {
+        if (jobImageState is JobImageParseState.Parsed) {
+            val key = "${jobImageState.previewUri}|${jobImageState.result.jobTitle}|${jobImageState.result.jobDescription.length}"
+            if (lastAppliedImageKey != key) {
+                lastAppliedImageKey = key
+                val parsed = jobImageState.result
+                if (parsed.jobTitle.isNotBlank()) jobTitle = parsed.jobTitle
+                if (parsed.companyName.isNotBlank()) companyName = parsed.companyName
+                if (parsed.jobDescription.isNotBlank()) jobDescription = parsed.jobDescription
+                importNotice = buildString {
+                    append("Scanned from image")
+                    if (parsed.jobTitle.isNotBlank()) append(" • Role detected")
+                    if (parsed.companyName.isNotBlank()) append(" • Company detected")
+                    if (parsed.recruiterEmail.isNotBlank()) append(" • Email found")
+                }
+            }
+        }
+    }
+
     val selectedCv = cvs.firstOrNull { it.id == selectedCvId }
 
     LaunchedEffect(tailorState) {
         if (tailorState is TailorGenerationState.Success) {
             val id = tailorState.variantId
             onResetTailorState()
+            onResetJobImageState()
+            lastAppliedImageKey = null
             jobTitle = ""
             companyName = ""
             jobDescription = ""
+            importNotice = null
             onVariantCreated(id)
         }
     }
 
     val isGenerating = tailorState is TailorGenerationState.Generating
     val isAgentRunning = agentState is AgentRunState.Running
-    val isBusy = isGenerating || isAgentRunning
-    val tailorStickerPreview = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.cv_tailor_sticker_1798146366901)
-    } else null
-    val emptyStickerPreview = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.cv_empty_vault_1798145268196)
-    } else null
-
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val stickerScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isGenerating) 1.07f else 1.02f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(if (isGenerating) 750 else 2400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "sticker_scale",
-    )
+    val isScanningImage = jobImageState is JobImageParseState.Scanning
+    val isBusy = isGenerating || isAgentRunning || isScanningImage
 
     LazyColumn(
         modifier = Modifier
@@ -186,10 +213,47 @@ fun TailorStudioScreen(
         }
 
         if (cvs.isEmpty()) {
+            if (jobImageState is JobImageParseState.Scanning) {
+                item {
+                    JobImageScanningCard(
+                        previewUri = jobImageState.previewUri,
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                    )
+                }
+            } else if (jobImageState is JobImageParseState.Parsed) {
+                item {
+                    val parsed = jobImageState.result
+                    val summary = listOfNotNull(
+                        parsed.jobTitle.takeIf { it.isNotBlank() },
+                        parsed.companyName.takeIf { it.isNotBlank() },
+                        parsed.recruiterEmail.takeIf { it.isNotBlank() },
+                    ).joinToString(" • ").ifBlank { "Ready to tailor once you upload a Base CV" }
+                    JobImageScannedChipCard(
+                        previewUri = jobImageState.previewUri,
+                        summaryLabel = "$summary — saved here while you add your Base CV.",
+                        channelHint = parsed.applicationChannelHint,
+                        onRescanClick = ::launchJobImagePicker,
+                        onClearClick = {
+                            lastAppliedImageKey = null
+                            onResetJobImageState()
+                        },
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                    )
+                }
+            } else if (jobImageState is JobImageParseState.Error) {
+                item {
+                    AtelierErrorCard(
+                        title = "Couldn't read job image",
+                        message = jobImageState.message,
+                        onRetry = jobImageState.previewUri?.let { retryUri -> { onScanJobImage(retryUri) } },
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                    )
+                }
+            }
             item {
                 AtelierEmptyStateCard(
                     title = "Upload a Base CV first",
-                    subtitle = "Save your master PDF in the Vault once, then paste any job description here to craft tailored variants or launch the AI Agent.",
+                    subtitle = "Save your master PDF in the Vault once, then paste any job description or scan a job advert image here to craft tailored variants.",
                     illustrationRes = R.drawable.cv_empty_vault_1798145268196,
                     illustrationAspectRatio = 4f / 3f,
                     illustrationWidthFraction = 0.78f,
@@ -312,24 +376,26 @@ fun TailorStudioScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.WorkOutline,
-                                contentDescription = null,
-                                tint = palette.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "2. Target Role Details",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = palette.textSecondary,
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.WorkOutline,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = "2. Target Role Details",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.textSecondary,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         NeumorphicChip(
                             text = "Paste Post",
                             selected = true,
@@ -339,8 +405,16 @@ fun TailorStudioScreen(
                                 if (raw.isNotBlank()) applySmartJobImport(raw)
                             },
                         )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NeumorphicChip(
+                            text = if (isScanningImage) "Scanning…" else "Scan Image",
+                            selected = true,
+                            tint = palette.accent,
+                            containerColor = palette.accentContainer,
+                            leadingIcon = Icons.Rounded.DocumentScanner,
+                            onClick = {
+                                if (!isScanningImage) launchJobImagePicker()
+                            },
+                        )
                         NeumorphicChip(
                             text = "WhatsApp Channels",
                             selected = true,
@@ -350,7 +424,40 @@ fun TailorStudioScreen(
                             onClick = onOpenWhatsAppChannels,
                         )
                     }
-                    if (importNotice != null) {
+                    when (jobImageState) {
+                        is JobImageParseState.Scanning -> {
+                            JobImageScanningCard(previewUri = jobImageState.previewUri)
+                        }
+                        is JobImageParseState.Parsed -> {
+                            val parsed = jobImageState.result
+                            val summary = listOfNotNull(
+                                parsed.jobTitle.takeIf { it.isNotBlank() },
+                                parsed.companyName.takeIf { it.isNotBlank() },
+                                parsed.recruiterEmail.takeIf { it.isNotBlank() },
+                            ).joinToString(" • ").ifBlank { "Text extracted into fields below" }
+                            JobImageScannedChipCard(
+                                previewUri = jobImageState.previewUri,
+                                summaryLabel = summary,
+                                channelHint = parsed.applicationChannelHint,
+                                onRescanClick = ::launchJobImagePicker,
+                                onClearClick = {
+                                    lastAppliedImageKey = null
+                                    onResetJobImageState()
+                                },
+                            )
+                        }
+                        is JobImageParseState.Error -> {
+                            AtelierErrorCard(
+                                title = "Couldn't read job image",
+                                message = jobImageState.message,
+                                onRetry = jobImageState.previewUri?.let { retryUri ->
+                                    { onScanJobImage(retryUri) }
+                                },
+                            )
+                        }
+                        JobImageParseState.Idle -> Unit
+                    }
+                    if (importNotice != null && jobImageState !is JobImageParseState.Parsed) {
                         Text(
                             text = importNotice.orEmpty(),
                             style = MaterialTheme.typography.labelSmall,

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Atelier — AI Resume Studio for Android</title>
+  <meta name="description" content="Crafted for every opportunity. Native Android CV Vault, AI Tailor Studio, Job Advert Image Scanner, Certificate Merger, Gmail &amp; WhatsApp Channels, and Application Tracker — built by Praise Masunga." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="ambient-orb orb-1" aria-hidden="true"></div>
+  <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="CV Atelier Home">
+      <span class="brand-badge" aria-hidden="true">CV</span>
+      <span class="brand-name">CV Atelier</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#features">Features</a>
+      <a href="#install">Install APK</a>
+      <a href="#automation">Releases</a>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
+        <span id="themeIcon" aria-hidden="true">☾</span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="releaseBadge">Android App • Latest Release</span>
+        </div>
+        <h1>Every application deserves a tailored CV.</h1>
+        <p class="lead">
+          Upload your master PDF once, preserve every certificate page automatically, scan job
+          adverts from screenshots or WhatsApp, and send polished applications through Gmail or
+          WhatsApp — all inside a tactile Neumorphic Android app.
+        </p>
+        <div class="cta-row">
+          <a id="downloadBtn" class="btn btn-primary" href="https://github.com" target="_blank" rel="noopener noreferrer">
+            <span>↓</span>
+            <span id="downloadLabel">Download Latest APK</span>
+          </a>
+          <a id="releasesBtn" class="btn btn-secondary" href="https://github.com" target="_blank" rel="noopener noreferrer">
+            Release Notes &amp; Changelog
+          </a>
+        </div>
+        <p class="meta-note" id="releaseMeta">
+          Built with Kotlin, Jetpack Compose, Material 3, Firebase AI Logic &amp; Cloud Firestore.
+        </p>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="stack-card card-back-left">
+          <span class="mini-tag tag-success">CERT</span>
+          <div class="mini-line w-85"></div>
+          <div class="mini-line w-65"></div>
+          <div class="mini-line w-75"></div>
+          <div class="mini-seal">✓</div>
+        </div>
+        <div class="stack-card card-back-right">
+          <div class="mini-row">
+            <span class="mini-tag tag-primary">ATS</span>
+            <span class="mini-score">96%</span>
+          </div>
+          <div class="mini-bar"><span class="mini-bar-fill"></span></div>
+          <div class="mini-line w-80"></div>
+          <div class="mini-line w-60"></div>
+        </div>
+        <div class="stack-card card-front">
+          <div class="crest">CV</div>
+          <div class="crest-title">CV Atelier</div>
+          <div class="crest-sub">by Praise Masunga</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
+      <div class="section-head">
+        <span class="section-kicker">Core Capabilities</span>
+        <h2>Built for real job applications</h2>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="card-icon primary">📄</div>
+          <h3>CV Vault &amp; PDF Studio</h3>
+          <p>Import PDFs via file picker or Share Sheet, inspect pages offline with native rendering, edit details, relink files, print, or export.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon accent">📷</div>
+          <h3>Scan Job Advert Images</h3>
+          <p>Pick or share a screenshot or poster of any job advert. Gemini Vision extracts the title, company, requirements, deadlines, and recruiter email.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon success">🎓</div>
+          <h3>Keep Every Certificate</h3>
+          <p>Never lose diplomas, licenses, languages, awards, or referees. Source certificate pages and extra PDFs or photos merge straight into exports.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon primary">🚀</div>
+          <h3>AI Application Agent</h3>
+          <p>Run a 4-step workflow that tailors your CV, attaches certificates, drafts Gmail &amp; WhatsApp messages, and prepares interview questions for your approval.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon success">💬</div>
+          <h3>WhatsApp Channels Hub</h3>
+          <p>Save job channel links offline, paste or share raw job posts with smart cleanup, and send tailored PDF packets right back to recruiters.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon accent">📬</div>
+          <h3>Gmail Apply &amp; Tracker</h3>
+          <p>Auto-detect HR emails, rewrite cover emails with AI, open Gmail with your PDF attached, and track stages and follow-up reminders in one pipeline.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Install APK -->
+    <section id="install" class="section">
+      <div class="section-head">
+        <span class="section-kicker">Quick Setup</span>
+        <h2>Install the Android APK in 3 steps</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Download APK</h3>
+          <p>Tap <strong>Download Latest APK</strong> above (or open the Releases page) to grab the newest verified build for Android 7.0+.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Allow Install</h3>
+          <p>Open the downloaded <code>.apk</code> file. If Android asks, enable <em>Install unknown apps</em> for your browser or file manager.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Sign In &amp; Tailor</h3>
+          <p>Launch CV Atelier, sign in with Google, upload your master CV PDF, and start tailoring or scanning job adverts right away.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Automation & Standards -->
+    <section id="automation" class="section">
+      <div class="card wide-card">
+        <div class="wide-copy">
+          <span class="section-kicker">Automated Delivery</span>
+          <h2>CI/CD, Tags, Changelogs &amp; Verified APKs</h2>
+          <p>
+            Every push to <code>main</code> runs automated unit tests, generates semantic tags and categorized
+            release notes in <code>CHANGELOG.md</code>, builds an installable Android APK with SHA-256
+            checksums, and deploys updates straight to GitHub Releases and this GitHub Pages site.
+          </p>
+        </div>
+        <div class="pill-list">
+          <span class="pill">GitHub Actions CI</span>
+          <span class="pill">Auto SemVer Tags</span>
+          <span class="pill">Keep a Changelog</span>
+          <span class="pill">SHA-256 Checksums</span>
+          <span class="pill">Dependabot</span>
+          <span class="pill">MIT Licensed</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <strong>CV Atelier</strong> — Built by <strong>Praise Masunga</strong>
+        <br />
+        <a href="mailto:praisemasunga8@gmail.com">praisemasunga8@gmail.com</a>
+      </div>
+      <div class="footer-links">
+        <a id="repoLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a id="changelogLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Changelog</a>
+        <a id="securityLink" href="https://github.com" target="_blank" rel="noopener noreferrer">Security</a>
+        <a id="licenseLink" href="https://github.com" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

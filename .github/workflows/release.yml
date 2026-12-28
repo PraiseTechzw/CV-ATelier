@@ -1,0 +1,200 @@
+name: Auto Release, Changelog & APK
+
+on:
+  push:
+    branches: ["main", "master"]
+    tags:
+      - "v*.*.*"
+    paths-ignore:
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "**.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: "Version bump type (auto detects from Conventional Commits)"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+      prerelease:
+        description: "Mark this GitHub Release as a pre-release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag, Changelog & Build Installable APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, 'chore(release):')"
+
+    steps:
+      - name: Checkout full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Determine release version & generate beautiful changelog
+        id: meta
+        env:
+          REQUESTED_BUMP: ${{ github.event.inputs.release_type || 'auto' }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 .github/scripts/generate_changelog.py \
+            --repo "$REPO" \
+            --bump "$REQUESTED_BUMP" \
+            --ref-type "$REF_TYPE" \
+            --ref-name "$REF_NAME" \
+            --changelog CHANGELOG.md \
+            --notes-out release_notes.md \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x gradlew
+
+      - name: Prepare debug signing keystore
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 --decode debug.keystore.base64 > debug.keystore
+              echo "Restored debug.keystore from debug.keystore.base64"
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=CV Atelier Release,O=Praise Masunga,C=US"
+              echo "Generated CI debug.keystore"
+            fi
+          fi
+
+      - name: Run unit tests before releasing
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build installable Android APK
+        id: build_apk
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          mkdir -p dist
+          # Always build a universally installable APK signed with debugConfig
+          ./gradlew :app:assembleDebug --no-daemon
+          DEBUG_APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
+          cp "$DEBUG_APK" "dist/CV-Atelier-${TAG}-android.apk"
+          echo "has_release_apk=false" >> "$GITHUB_OUTPUT"
+
+          # If production signing secrets are configured, also build signed Release APK
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+            export KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
+            ./gradlew :app:assembleRelease --no-daemon
+            REL_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
+            if [ -n "$REL_APK" ]; then
+              cp "$REL_APK" "dist/CV-Atelier-${TAG}-release.apk"
+              echo "has_release_apk=true" >> "$GITHUB_OUTPUT"
+            fi
+            rm -f my-upload-key.jks
+          fi
+
+          # Generate SHA-256 verification checksums
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh dist/
+
+      - name: Append APK checksums to release notes
+        shell: bash
+        run: |
+          {
+            echo ""
+            echo "### 🔐 SHA-256 Checksums"
+            echo '```text'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } >> release_notes.md
+
+      - name: Commit updated CHANGELOG.md & create tag
+        if: github.ref_type != 'tag'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet CHANGELOG.md; then
+            git add CHANGELOG.md
+            git commit -m "chore(release): update changelog for ${TAG} [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+          if ! git rev-parse "$TAG" >/dev/null 2>&1; then
+            git tag -a "$TAG" -m "Release ${TAG} — Built by Praise Masunga"
+            git push origin "$TAG"
+          fi
+
+      - name: Create or update GitHub Release with APK assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          IS_PRERELEASE: ${{ github.event.inputs.prerelease || 'false' }}
+        shell: bash
+        run: |
+          PRERELEASE_FLAG=""
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file release_notes.md
+          else
+            gh release create "$TAG" dist/* \
+              --title "CV Atelier ${TAG}" \
+              --notes-file release_notes.md \
+              $PRERELEASE_FLAG
+          fi
+
+      - name: Upload APK release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cv-atelier-${{ steps.meta.outputs.tag }}-apks
+          path: dist/*
+          retention-days: 30

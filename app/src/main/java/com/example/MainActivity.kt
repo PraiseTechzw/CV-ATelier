@@ -76,6 +76,7 @@ import com.example.data.CertificateAttachmentsStore
 import com.example.data.CvRepository
 import com.example.data.CvVariant
 import com.example.data.GmailHelper
+import com.example.data.JobImageReader
 import com.example.data.PdfStorageManager
 import com.example.data.WhatsAppChannelHelper
 import com.example.ui.AgentPacketSheet
@@ -105,6 +106,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val incomingSharedPdf = mutableStateOf<Uri?>(null)
     private val incomingSharedJobText = mutableStateOf<String?>(null)
+    private val incomingSharedJobImage = mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,6 +128,7 @@ class MainActivity : ComponentActivity() {
 
             val sharedPdfUri by incomingSharedPdf
             val sharedJobText by incomingSharedJobText
+            val sharedJobImageUri by incomingSharedJobImage
             var showSplash by rememberSaveable { mutableStateOf(true) }
 
             CVAtelierTheme(darkTheme = isDark) {
@@ -137,8 +140,10 @@ class MainActivity : ComponentActivity() {
                         },
                         sharedPdfUri = sharedPdfUri,
                         sharedJobText = sharedJobText,
+                        sharedJobImageUri = sharedJobImageUri,
                         onConsumeSharedPdf = { incomingSharedPdf.value = null },
                         onConsumeSharedJobText = { incomingSharedJobText.value = null },
+                        onConsumeSharedJobImage = { incomingSharedJobImage.value = null },
                     )
                     if (showSplash) {
                         Atelier3DSplashScreen(
@@ -177,6 +182,16 @@ class MainActivity : ComponentActivity() {
                     if (streamUri != null) {
                         incomingSharedPdf.value = streamUri
                     }
+                } else if (type.startsWith("image/")) {
+                    val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                    }
+                    if (streamUri != null) {
+                        incomingSharedJobImage.value = streamUri
+                    }
                 } else if (type.startsWith("text/")) {
                     val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.take(MAX_SHARED_TEXT_CHARS)
                     if (!text.isNullOrBlank()) {
@@ -198,8 +213,10 @@ private fun AppContent(
     onToggleTheme: () -> Unit,
     sharedPdfUri: Uri?,
     sharedJobText: String?,
+    sharedJobImageUri: Uri?,
     onConsumeSharedPdf: () -> Unit,
     onConsumeSharedJobText: () -> Unit,
+    onConsumeSharedJobImage: () -> Unit,
 ) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
@@ -213,6 +230,7 @@ private fun AppContent(
 
     val pendingShareNotice = when {
         sharedPdfUri != null -> "Shared PDF ready — sign in to save it to your CV Vault."
+        sharedJobImageUri != null -> "Shared job image ready — sign in to scan and tailor your CV."
         !sharedJobText.isNullOrBlank() -> "Shared job description ready — sign in to tailor your CV."
         else -> null
     }
@@ -235,8 +253,10 @@ private fun AppContent(
                 onToggleTheme = onToggleTheme,
                 sharedPdfUri = sharedPdfUri,
                 sharedJobText = sharedJobText,
+                sharedJobImageUri = sharedJobImageUri,
                 onConsumeSharedPdf = onConsumeSharedPdf,
                 onConsumeSharedJobText = onConsumeSharedJobText,
+                onConsumeSharedJobImage = onConsumeSharedJobImage,
             )
         }
     }
@@ -250,8 +270,10 @@ private fun AuthenticatedApp(
     onToggleTheme: () -> Unit,
     sharedPdfUri: Uri?,
     sharedJobText: String?,
+    sharedJobImageUri: Uri?,
     onConsumeSharedPdf: () -> Unit,
     onConsumeSharedJobText: () -> Unit,
+    onConsumeSharedJobImage: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -265,6 +287,7 @@ private fun AuthenticatedApp(
                     cvRepository = CvRepository(context.applicationContext),
                     aiRepository = AiTailorRepository(),
                     pdfManager = PdfStorageManager(context.applicationContext),
+                    jobImageReader = JobImageReader(context.applicationContext),
                 )
             }
         },
@@ -279,6 +302,7 @@ private fun AuthenticatedApp(
     val tailorState by viewModel.tailorState.collectAsStateWithLifecycle()
     val coverEmailState by viewModel.coverEmailState.collectAsStateWithLifecycle()
     val agentState by viewModel.agentState.collectAsStateWithLifecycle()
+    val jobImageState by viewModel.jobImageState.collectAsStateWithLifecycle()
     val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -324,6 +348,17 @@ private fun AuthenticatedApp(
                 selectedTab = 1
             }
             onConsumeSharedJobText()
+        }
+    }
+
+    LaunchedEffect(sharedJobImageUri) {
+        if (sharedJobImageUri != null) {
+            previewCvId = null
+            activeVariantId = null
+            showWhatsAppChannels = false
+            selectedTab = 1
+            viewModel.parseJobPostImage(sharedJobImageUri)
+            onConsumeSharedJobImage()
         }
     }
 
@@ -589,6 +624,9 @@ private fun AuthenticatedApp(
                                     viewModel.runApplicationAgent(baseCv, title, company, jd, tone)
                                 },
                                 onResetAgentState = { viewModel.resetAgentState() },
+                                jobImageState = jobImageState,
+                                onScanJobImage = { uri -> viewModel.parseJobPostImage(uri) },
+                                onResetJobImageState = { viewModel.resetJobImageState() },
                             )
 
                             2 -> VariantsScreen(
