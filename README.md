@@ -91,14 +91,14 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) on `main`:
 - **Concurrency & State**: Kotlin Coroutines, `StateFlow`, `collectAsStateWithLifecycle`, MVVM
 - **Backend & AI**: Firebase Authentication (Google Sign-In via Credential Manager), Cloud Firestore, Firebase AI Logic & App Check
 - **Media & Documents**: Android Photo Picker (`PickVisualMedia`), `ImageDecoder`/`BitmapFactory` safe downscaling, native Android PDF rendering
-- **Build & Tooling**: Gradle 9.3.1 (Kotlin DSL), Version Catalog, JDK 17 in CI, `compileSdk` / `targetSdk` 37, `minSdk` 24
+- **Build & Tooling**: Gradle 9.3.1 (Kotlin DSL), Version Catalog, JDK 21 in CI, `compileSdk` / `targetSdk` 37, `minSdk` 24
 
 ---
 
 ## Requirements
 
 - **Android device**: Android 7.0 (API 24) or higher
-- **Local development**: Android Studio with JDK 17, Android SDK 37
+- **Local development**: Android Studio with JDK 21, Android SDK 37
 - **Run unit tests**:
 
 ```bash

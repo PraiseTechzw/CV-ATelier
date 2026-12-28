@@ -9,7 +9,7 @@ By participating in this project, you agree to abide by the [Code of Conduct](CO
 ## Getting Started
 
 1. Fork the repository and create a branch from `main` (e.g., `feat/pdf-bookmarks` or `fix/image-crop`).
-2. Open the project in Android Studio using JDK 17 and Android SDK 37.
+2. Open the project in Android Studio using JDK 21 and Android SDK 37.
 3. Run the local unit test suite before pushing:
 
    ```bash
