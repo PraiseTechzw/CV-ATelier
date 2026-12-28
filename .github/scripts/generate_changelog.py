@@ -42,6 +42,8 @@ def run_git(*args: str) -> str:
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     return result.stdout.strip()
 
@@ -69,6 +71,11 @@ def bump_version(current: tuple[int, int, int], level: str) -> str:
     if level == "minor":
         return f"v{major}.{minor + 1}.0"
     return f"v{major}.{minor}.{patch + 1}"
+
+
+def compute_version_code(tag: str) -> int:
+    major, minor, patch = parse_semver(tag)
+    return max(1, major * 10000 + minor * 100 + patch)
 
 
 def collect_commits(since_tag: str | None) -> list[tuple[str, str]]:
@@ -266,12 +273,20 @@ def main() -> None:
     update_changelog_file(Path(args.changelog), target_tag, section)
     Path(args.notes_out).write_text(notes, encoding="utf-8")
 
+    version_name = target_tag.lstrip("v")
+    version_code = compute_version_code(target_tag)
+
     if args.github_output:
         with open(args.github_output, "a", encoding="utf-8") as fh:
             fh.write(f"tag={target_tag}\n")
             fh.write(f"previous_tag={prev_for_log or ''}\n")
+            fh.write(f"version_name={version_name}\n")
+            fh.write(f"version_code={version_code}\n")
 
-    print(f"Prepared release {target_tag} ({len(commits)} commits since {prev_for_log or 'initial commit'}).")
+    print(
+        f"Prepared release {target_tag} (versionCode={version_code}, "
+        f"{len(commits)} commits since {prev_for_log or 'initial commit'})."
+    )
 
 
 if __name__ == "__main__":

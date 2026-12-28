@@ -29,6 +29,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify Pages site files
+        run: test -f docs/index.html && test -f docs/assets/app.js && test -f docs/assets/style.css
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

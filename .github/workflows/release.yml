@@ -42,7 +42,7 @@ jobs:
     name: Tag, Changelog & Build Installable APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: "!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, 'chore(release):')"
+    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, 'chore(release):'))
 
     steps:
       - name: Checkout full git history
@@ -90,7 +90,7 @@ jobs:
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
-              base64 --decode debug.keystore.base64 > debug.keystore
+              tr -d '\r\n\t ' < debug.keystore.base64 | base64 --decode > debug.keystore
               echo "Restored debug.keystore from debug.keystore.base64"
             else
               keytool -genkeypair -v \
@@ -111,13 +111,30 @@ jobs:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         shell: bash
         run: |
-          if [ ! -f app/google-services.json ]; then
-            if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-              echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
-              echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret"
-            else
-              echo "::warning::app/google-services.json is missing and GOOGLE_SERVICES_JSON_BASE64 secret is not set. APK will build without Google Sign-In/Firebase config."
-            fi
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n\t ' | base64 --decode > app/google-services.json
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret"
+          fi
+          if [ -f app/google-services.json ]; then
+            python3 - <<'PY'
+          import json, sys
+          try:
+              with open("app/google-services.json", encoding="utf-8") as fh:
+                  data = json.load(fh)
+              pkgs = [
+                  c.get("client_info", {}).get("android_client_info", {}).get("package_name", "")
+                  for c in data.get("client", [])
+              ]
+              if "com.aistudio.cvatelier.kvrxmp" not in pkgs:
+                  print("::warning::app/google-services.json is valid JSON but missing package com.aistudio.cvatelier.kvrxmp.")
+              else:
+                  print("Verified app/google-services.json contains com.aistudio.cvatelier.kvrxmp.")
+          except Exception as exc:
+              print(f"::error::app/google-services.json is not valid JSON ({exc.__class__.__name__}).")
+              sys.exit(1)
+          PY
+          else
+            echo "::warning::app/google-services.json is missing and GOOGLE_SERVICES_JSON_BASE64 secret is not set. APK will build without Google Sign-In/Firebase config."
           fi
 
       - name: Run unit tests before releasing
@@ -127,6 +144,8 @@ jobs:
         id: build_apk
         env:
           TAG: ${{ steps.meta.outputs.tag }}
+          APP_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          APP_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -136,18 +155,24 @@ jobs:
           # Always build a universally installable APK signed with debugConfig
           ./gradlew :app:assembleDebug --no-daemon
           DEBUG_APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
+          if [ -z "$DEBUG_APK" ]; then
+            echo "::error::No debug APK was produced by Gradle."
+            exit 1
+          fi
           cp "$DEBUG_APK" "dist/CV-Atelier-${TAG}-android.apk"
           echo "has_release_apk=false" >> "$GITHUB_OUTPUT"
 
           # If production signing secrets are configured, also build signed Release APK
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n\t ' | base64 --decode > my-upload-key.jks
             export KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
             ./gradlew :app:assembleRelease --no-daemon
             REL_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
             if [ -n "$REL_APK" ]; then
               cp "$REL_APK" "dist/CV-Atelier-${TAG}-release.apk"
               echo "has_release_apk=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::Signing secrets were set, but no release APK was found."
             fi
             rm -f my-upload-key.jks
           fi
@@ -171,6 +196,7 @@ jobs:
         if: github.ref_type != 'tag'
         env:
           TAG: ${{ steps.meta.outputs.tag }}
+          BRANCH: ${{ github.ref_name }}
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -178,7 +204,11 @@ jobs:
           if ! git diff --quiet CHANGELOG.md; then
             git add CHANGELOG.md
             git commit -m "chore(release): update changelog for ${TAG} [skip ci]"
-            git push origin "HEAD:${{ github.ref_name }}"
+            if ! (git pull --rebase --autostash origin "$BRANCH" && git push origin "HEAD:${BRANCH}"); then
+              echo "::warning::Could not push CHANGELOG.md directly to ${BRANCH} (e.g., branch protection). Resetting to origin/${BRANCH} before tagging."
+              git rebase --abort 2>/dev/null || true
+              git reset --hard "origin/${BRANCH}"
+            fi
           fi
           if ! git rev-parse "$TAG" >/dev/null 2>&1; then
             git tag -a "$TAG" -m "Release ${TAG} — Built by Praise Masunga"
@@ -192,18 +222,15 @@ jobs:
           IS_PRERELEASE: ${{ github.event.inputs.prerelease || 'false' }}
         shell: bash
         run: |
-          PRERELEASE_FLAG=""
+          RELEASE_ARGS=(--title "CV Atelier ${TAG}" --notes-file release_notes.md)
           if [ "$IS_PRERELEASE" = "true" ]; then
-            PRERELEASE_FLAG="--prerelease"
+            RELEASE_ARGS+=(--prerelease)
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
-            gh release edit "$TAG" --notes-file release_notes.md
+            gh release edit "$TAG" "${RELEASE_ARGS[@]}"
           else
-            gh release create "$TAG" dist/* \
-              --title "CV Atelier ${TAG}" \
-              --notes-file release_notes.md \
-              $PRERELEASE_FLAG
+            gh release create "$TAG" dist/* "${RELEASE_ARGS[@]}"
           fi
 
       - name: Upload APK release bundle artifact
