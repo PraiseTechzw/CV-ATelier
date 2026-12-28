@@ -4,6 +4,13 @@ All notable changes to **CV Atelier** (built by **Praise Masunga**) are document
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases use [Semantic Versioning](https://semver.org/).
 
+## [v1.1.0] — 2026-12-28
+
+[Full diff: `v1.0.1...v1.1.0`](https://github.com/PraiseTechzw/CV-ATelier/compare/v1.0.1...v1.1.0)
+
+### ✨ New Features
+- add manifest and service worker to pages workflow (`a54f2e3`)
+
 ## [v1.0.1] — 2026-12-28
 
 [Full diff: `v1.0.0...v1.0.1`](https://github.com/PraiseTechzw/CV-ATelier/compare/v1.0.0...v1.0.1)
